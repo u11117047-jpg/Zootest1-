@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>我的可愛小窩</title>
+    <style>
+        body {
+            margin: 0; font-family: "微軟正黑體", sans-serif; overflow: hidden; touch-action: none;
+            background-color: #fce4ec; display: flex; flex-direction: column;
+            justify-content: center; align-items: center; height: 100vh;
+        }
+
+        /* ---------------------------------- */
+        /* 通用按鈕 (用於首頁圖片按鈕的基底) */
+        /* ---------------------------------- */
+        button {
+            font-size: 18px; padding: 0; margin: 5px; border-radius: 0; border: none;
+            background-color: transparent; /* 設為透明 */
+            color: white; cursor: pointer;
+            box-shadow: none; transition: transform 0.1s;
+            width: 200px; /* 設定按鈕固定寬度 */
+            height: 60px; /* 設定按鈕固定高度 */
+            background-size: contain; 
+            background-repeat: no-repeat;
+            background-position: center;
+            font-weight: bold; 
+            line-height: 60px; 
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.8); 
+            display: flex; 
+            justify-content: center;
+            align-items: center;
+        }
+        button:active { transform: scale(0.95); box-shadow: none; }
+        button:disabled { background-color: #ccc; color: #666; box-shadow: none; transform: none; }
+
+        /* ---------------------------------- */
+        /* 非首頁按鈕 (頂部/控制面板的按鈕) */
+        /* ---------------------------------- */
+        .top-nav button, #practice-controls button, .inventory-tab, .gallery-tab {
+            /* 覆寫掉上面的圖片按鈕樣式 */
+            width: auto; height: auto; line-height: normal; text-shadow: none;
+            background-image: none;
+            padding: 8px 16px; 
+            border-radius: 15px; 
+            box-shadow: 0 4px 0 #E65100;
+            background-color: #FF9800;
+            color: white;
+        }
+        .top-nav button { pointer-events: auto; background-color: #d81b60 !important; font-size: 14px; box-shadow: 0 3px 0 #ad1457; }
+        #home-page .top-nav button { background-color: #1976D2 !important; box-shadow: 0 3px 0 #0D47A1; }
+
+
+        /* 頁面容器 */
+        .game-page {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: none; flex-direction: column; align-items: center; justify-content: center;
+            background-size: cover; background-position: center;
+        }
+
+        /* ---------------------------------- */
+        /* --- 首頁 (#start-page) --- */
+        /* ---------------------------------- */
+        #start-page {
+            display: flex; 
+            /* 使用定制的背景圖片：start_screen_bg.png */
+            background-image: url('start_screen_bg.png'); 
+            background-size: cover; 
+            background-position: center;
+            text-align: center; 
+            z-index: 200;
+        }
+        
+        #start-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: absolute;
+            bottom: 10%; 
+            width: 100%;
+        }
+
+        /* 刪除標題，但保留原本標題的位置，讓按鈕不會太高 */
+        #start-page h1 { 
+            color: transparent; /* 隱藏文字 */
+            font-size: 40px; 
+            margin-bottom: 10px; 
+            height: 0; /* 刪除佔用高度 */
+            visibility: hidden;
+        }
+        
+        #btn-start {
+            background-image: url('btn_start_game.png'); /* 按鈕圖片：btn_start_game.png */
+            font-size: 24px;
+        }
+
+        #btn-home {
+            background-image: url('btn_go_home.png'); /* 按鈕圖片：btn_go_home.png */
+            font-size: 18px;
+        }
+        
+        /* --- 練習頁面 (抽卡區) --- */
+        #practice-page { background-color: #FFF3E0; z-index: 150; }
+        
+        .top-nav {
+            position: absolute; top: 10px; width: 95%; display: flex; justify-content: space-between;
+            align-items: center; z-index: 100; pointer-events: none;
+        }
+
+        /* 卡包選擇區 */
+        #pack-selection {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 15px;
+            width: 90%; max-width: 400px; margin-top: 40px;
+        }
+        .pack-btn {
+            background: white; border: 3px solid #FF9800; border-radius: 20px;
+            height: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            font-size: 18px; color: #555; font-weight: bold; cursor: pointer;
+            box-shadow: 0 5px 10px rgba(0,0,0,0.1); transition: transform 0.1s;
+        }
+        .pack-btn:active { transform: scale(0.95); }
+        .pack-icon { font-size: 50px; margin-bottom: 5px; } 
+
+        /* 抽卡顯示區 (預設隱藏) */
+        #card-display-area {
+            display: none; flex-direction: column; align-items: center; width: 100%; height: 100%; justify-content: center;
+        }
+
+        #practice-card {
+            width: 260px; height: 360px; background: white;
+            border: 8px solid #FFCDD2; border-radius: 25px;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.15); position: relative;
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        
+        #card-img {
+            width: 150px; height: 150px; 
+            display: flex; align-items: center; justify-content: center;
+        }
+        #card-img img {
+            max-width: 100%; max-height: 100%; object-fit: contain;
+        }
+
+        .card-tag { font-size: 14px; background: #f8bbd0; color: #880e4f; padding: 5px 15px; border-radius: 20px; position: absolute; top: 15px; left: 15px; font-weight:bold;}
+        .card-name-text { font-size: 28px; margin-top: 15px; color: #444; font-weight: bold; }
+        
+        #practice-status-text { text-align: center; margin: 15px; font-size: 20px; color: #d81b60; font-weight: bold; min-height: 30px; text-shadow: 1px 1px 0 #fff;}
+        #practice-controls { position: fixed; bottom: 20px; width: 100%; display: flex; justify-content: center; gap: 10px; }
+
+        /* 錄音指示器 */
+        #recording-indicator {
+            display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 120px; height: 120px; background: rgba(255, 255, 255, 0.95); border-radius: 20px;
+            z-index: 300; flex-direction: column; justify-content: center; align-items: center;
+            box-shadow: 0 0 30px rgba(0,0,0,0.2); border: 2px solid #e91e63;
+        }
+        .mic-icon { font-size: 50px; animation: pulse 1s infinite; }
+        .rec-text { font-size: 14px; color: #e91e63; margin-top: 10px; font-weight: bold; }
+
+        /* --- 養成小窩 --- */
+        #home-page {
+            background-image: url('cozy_room_bg.png'); /* 請確認檔名 */
+            background-size: cover; background-position: center; z-index: 100;
+        }
+        
+        #pet-zone { position: absolute; width: 100%; height: 50%; top: 45%; left: 50%; transform: translate(-50%, -50%); }
+        .placed-pet {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 140px; height: 140px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+        }
+        .pet-img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 5px 5px rgba(0,0,0,0.2)); }
+        .pet-mood-bar { width: 80%; height: 8px; background: #fff; border-radius: 5px; overflow: hidden; margin-top: 5px; border: 1px solid #ccc; }
+        .mood-fill { height: 100%; background: #4CAF50; transition: width 0.5s ease-out; } 
+        
+        .pet-accessory { position: absolute; width: 70px; height: 70px; top: -20px; left: 35px; pointer-events: none; z-index: 2; }
+        .pet-accessory img { width: 100%; height: 100%; object-fit: contain; }
+
+        .room-decor { position: absolute; width: 90px; height: 90px; pointer-events: none; z-index: 0; }
+        .room-decor img { width: 100%; height: 100%; object-fit: contain; }
+
+
+        /* 背包 */
+        #inventory-panel {
+            position: absolute; bottom: 0; width: 100%; height: 22vh; background: #FFF8E1;
+            display: flex; flex-direction: column; box-shadow: 0 -5px 15px rgba(0,0,0,0.1); z-index: 10;
+        }
+        #inventory-tabs { display: flex; height: 40px; background: #FFCC80; }
+        .inventory-tab { flex: 1; border: none; background: transparent; color: #E65100; font-weight: bold; font-size: 14px; }
+        .inventory-tab.active { background: #FFF8E1; border-top: 4px solid #FF9800; color: #bf360c; }
+        #inventory-items { flex: 1; overflow-x: auto; display: flex; align-items: center; padding: 0 10px; gap: 10px; }
+        .inventory-item {
+            min-width: 75px; height: 75px; background: white; border-radius: 15px;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            font-size: 35px; border: 2px solid #FFE0B2; position: relative; user-select: none; cursor: grab;
+        }
+        .inventory-item img { width: 50px; height: 50px; object-fit: contain; }
+
+        .item-count-badge { position: absolute; top: -5px; right: -5px; background: #F44336; color: white; border-radius: 50%; width: 22px; height: 22px; font-size: 12px; display: flex; justify-content: center; align-items: center; border: 2px solid white; }
+        .item-text { font-size: 12px; color: #555; margin-top: 2px; }
+
+        /* --- 圖鑑頁面 --- */
+        #gallery-page { background-color: #E1F5FE; z-index: 180; display: none; }
+        #gallery-content {
+            width: 90%; height: 75%; background: white; border-radius: 20px;
+            margin-top: 10px; padding: 15px; overflow-y: auto;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; align-content: start;
+        }
+        .gallery-tabs { display: flex; width: 90%; gap: 5px; margin-bottom: 5px; }
+        .gallery-tab { flex: 1; background: #B3E5FC; color: #0277BD; font-size: 13px; padding: 8px 0; border:none; border-radius: 10px 10px 0 0;}
+        .gallery-tab.active { background: white; color: #01579B; font-weight: bold; }
+
+        .gallery-item {
+            background: #FAFAFA; border-radius: 15px; padding: 10px 5px;
+            display: flex; flex-direction: column; align-items: center; text-align: center;
+            border: 2px solid #eee;
+        }
+        .gallery-item.locked img { filter: grayscale(100%) opacity(0.3); }
+        .gallery-img-box { width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; font-size: 40px; }
+        .gallery-img-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
+
+        .gallery-name { font-size: 13px; font-weight: bold; margin-top: 5px; color: #333; }
+        .gallery-progress { font-size: 11px; color: #0288D1; margin-top: 2px; }
+
+        @keyframes popIn { 0% { transform: scale(0.5); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.2); } 100% { transform: scale(1); } }
+        @keyframes floatUp { 0% { transform: translate(-50%, 0); opacity: 1; } 100% { transform: translate(-50%, -40px); opacity: 0; } }
+        .drag-proxy { position: fixed; width: 70px; height: 70px; z-index: 9999; pointer-events: none; opacity: 0.8; }
+        .drag-proxy img { width: 100%; height: 100%; object-fit: contain; }
+    </style>
+</head>
+<body>
+
+    <div id="recording-indicator">
+        <div class="mic-icon">🎙️</div>
+        <div class="rec-text">聽著呢...</div>
+    </div>
+
+    <div id="start-page" class="game-page">
+        <div id="start-content">
+            <h1 style="color: transparent; text-shadow: none; font-size: 40px; margin-bottom: 10px; height: 0; visibility: hidden;">💖 我的可愛小窩 💖</h1>
+            
+            <p style="font-size:16px; color:white; text-shadow: 1px 1px 2px rgba(0,0,0,0.5); margin-bottom:20px;">發音練習 x 寵物養成</p>
+            
+            <button id="btn-start" onclick="showPage('practice-page')">開始遊戲</button>
+            <button id="btn-home" onclick="showPage('home-page')">進入小窩</button>
+        </div>
+        <p style="font-size:12px; color:white; text-shadow: 1px 1px 2px #000; position: absolute; bottom: 5px;">請使用 Safari 開啟以獲得最佳體驗</p>
+    </div>
+
+    <div id="practice-page" class="game-page">
+        <div class="top-nav">
+            <button onclick="showPage('start-page')">🏠 回首頁</button>
+            <button onclick="showPage('gallery-page')" style="background-color:#00bcd4 !important;">📖 圖鑑總覽</button>
+        </div>
+
+        <div id="pack-selection">
+            <h2 style="grid-column: 1/-1; text-align:center; color:#E65100; margin-bottom:0;">請選擇要抽的卡包</h2>
+            <div class="pack-btn" onclick="startDraw('pet')">
+                <div class="pack-icon">🐾</div>動物卡包
+            </div>
+            <div class="pack-btn" onclick="startDraw('food')">
+                <div class="pack-icon">🍎</div>食物卡包
+            </div>
+            <div class="pack-btn" onclick="startDraw('toy')">
+                <div class="pack-icon">⚽</div>玩具卡包
+            </div>
+            <div class="pack-btn" onclick="startDraw('decor')">
+                <div class="pack-icon">🏠</div>裝飾卡包
+            </div>
+        </div>
+        
+        <div id="card-display-area">
+            <div id="practice-card">
+                <span class="card-tag" id="card-tag">類型</span>
+                <div id="card-img"><img src="placeholder.png" alt="物品圖片"></div>
+                <div id="card-name" class="card-name-text">準備中</div>
+            </div>
+            
+            <div id="practice-status-text">請跟著唸一次...</div>
+            
+            <div id="practice-controls">
+                <button id="btn-read" onclick="readText()">🔊 示範</button>
+                <button id="btn-answer" onclick="startListening()">🎤 念一次</button>
+                <button id="btn-skip" onclick="skipToNext()" style="background-color:#90A4AE !important;">下一個 ➡</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="home-page" class="game-page">
+        <div class="top-nav">
+            <button onclick="showPage('practice-page')">🎁 去抽卡</button>
+            <button onclick="showPage('gallery-page')" style="background-color:#00bcd4 !important;">📖 圖鑑</button>
+            <button onclick="clearAllData()" style="background-color:#ef5350 !important; font-size:12px;">重置</button>
+        </div>
+        
+        <div id="pet-zone"></div>
+
+        <div id="inventory-panel">
+            <div id="inventory-tabs">
+                <button class="inventory-tab active" onclick="switchInventoryTab('pet')">寵物</button>
+                <button class="inventory-tab" onclick="switchInventoryTab('food')">食物</button>
+                <button class="inventory-tab" onclick="switchInventoryTab('toy')">玩具</button>
+                <button class="inventory-tab" onclick="switchInventoryTab('decor')">裝飾</button>
+            </div>
+            <div id="inventory-items"></div>
+        </div>
+    </div>
+
+    <div id="gallery-page" class="game-page">
+        <div class="top-nav" style="position:relative; margin-top:10px;">
+            <button onclick="showPage('home-page')">🏠 回小窩</button>
+            <h2 style="margin:0; color:#01579B;">收藏圖鑑</h2>
+            <button onclick="showPage('practice-page')">🎁 去收集</button>
+        </div>
+        
+        <div class="gallery-tabs">
+            <button class="gallery-tab active" onclick="switchGalleryTab('pet')">動物</button>
+            <button class="gallery-tab" onclick="switchGalleryTab('food')">食物</button>
+            <button class="gallery-tab" onclick="switchGalleryTab('toy')">玩具</button>
+            <button class="gallery-tab" onclick="switchGalleryTab('decor')">裝飾</button>
+        </div>
+        
+        <div id="gallery-content"></div>
+    </div>
+
+    <script>
+        // === 資料庫 ===
+        const database = [
+            { id: "sheep", type: "pet", name: "小羊", text: "綿羊", img: "pet_sheep.png", unlockCount: 3 },
+            { id: "frog", type: "pet", name: "青蛙", text: "青蛙", img: "pet_frog.png", unlockCount: 3 },
+            { id: "bear", type: "pet", name: "小熊", text: "熊熊", img: "pet_bear.png", unlockCount: 3 },
+            { id: "cat", type: "pet", name: "小貓", text: "貓咪", img: "pet_cat.png", unlockCount: 3 },
+            
+            { id: "honey", type: "food", name: "蜂蜜", text: "蜂蜜", img: "food_honey.png", unlockCount: 2, moodValue: 20 },
+            { id: "milk", type: "food", name: "牛奶", text: "牛奶", img: "food_milk.png", unlockCount: 2, moodValue: 15 },
+            { id: "straw", type: "food", name: "稻草", text: "稻草", img: "food_straw.png", unlockCount: 2, moodValue: 10 },
+            { id: "fish", type: "food", name: "小魚", text: "小魚", img: "food_fish.png", unlockCount: 2, moodValue: 25 },
+            
+            { id: "ball", type: "toy", name: "皮球", text: "皮球", img: "toy_ball.png", unlockCount: 2, moodValue: 15 },
+            { id: "bear_toy", type: "toy", name: "泰迪熊", text: "泰迪熊", img: "toy_bear_toy.png", unlockCount: 2, moodValue: 20 },
+            { id: "car", type: "toy", name: "玩具車", text: "車子", img: "toy_car.png", unlockCount: 2, moodValue: 15 },
+            
+            { id: "plant", type: "decor", subType: "furniture", name: "盆栽", text: "盆栽", img: "decor_plant.png", unlockCount: 1 },
+            { id: "clock", type: "decor", subType: "furniture", name: "時鐘", text: "時鐘", img: "decor_clock.png", unlockCount: 1 },
+            { id: "bed", type: "decor", subType: "furniture", name: "小床", text: "小床", img: "decor_bed.png", unlockCount: 1 },
+            { id: "cabinet", type: "decor", subType: "furniture", name: "櫃子", text: "櫃子", img: "decor_cabinet.png", unlockCount: 1 },
+            { id: "hanger", type: "decor", subType: "furniture", name: "衣架", text: "衣架", img: "decor_hanger.png", unlockCount: 1 },
+            { id: "wardrobe", type: "decor", subType: "furniture", name: "衣櫃", text: "衣櫃", img: "decor_wardrobe.png", unlockCount: 1 },
+            { id: "table", type: "decor", subType: "furniture", name: "桌子", text: "桌子", img: "decor_table.png", unlockCount: 1 },
+            { id: "rug", type: "decor", subType: "furniture", name: "地毯", text: "地毯", img: "decor_rug.png", unlockCount: 1 },
+
+            { id: "hat", type: "decor", subType: "clothes", name: "帽子", text: "帽子", img: "decor_hat.png", unlockCount: 1 },
+            { id: "bow", type: "decor", subType: "clothes", name: "蝴蝶結", text: "蝴蝶結", img: "decor_bow.png", unlockCount: 1 }
+        ];
+
+        const itemMap = {};
+        database.forEach(item => { itemMap[item.id] = item; });
+
+        // === 狀態變數 ===
+        let userInventory = JSON.parse(localStorage.getItem('my_pet_inventory')) || {};
+        let petProgress = JSON.parse(localStorage.getItem('my_pet_progress')) || {}; 
+        let petState = JSON.parse(localStorage.getItem('my_pet_state')) || {};
+        
+        let currentPracticeItem = null;
+        let currentPracticeCategory = null; // 新增：用於記錄當前的卡包類型
+        let currentInventoryTab = 'pet';
+        let currentGalleryTab = 'pet';
+        let activePetId = null;
+        let moodInterval = null;
+
+        // === 頁面控制 ===
+        function showPage(pageId) {
+            document.querySelectorAll('.game-page').forEach(p => p.style.display = 'none');
+            document.getElementById(pageId).style.display = 'flex';
+
+            if (pageId === 'home-page') {
+                renderHomePage();
+                if (!moodInterval) moodInterval = setInterval(decayPetMood, 5000);
+            } else if (pageId === 'gallery-page') {
+                switchGalleryTab(currentGalleryTab, true);
+            } else if (pageId === 'practice-page') {
+                closeDrawMode(); 
+            } else {
+                if (moodInterval) { clearInterval(moodInterval); moodInterval = null; }
+            }
+        }
+
+        // === 抽卡邏輯 ===
+        function startDraw(category) {
+            currentPracticeCategory = category; // 記錄當前的卡包類型
+            
+            const pool = database.filter(item => item.type === category);
+            if (pool.length === 0) { alert("這個卡包暫時是空的！"); return; }
+            
+            // 隨機抽取
+            const randomIndex = Math.floor(Math.random() * pool.length);
+            currentPracticeItem = pool[randomIndex];
+
+            document.getElementById('pack-selection').style.display = 'none';
+            document.getElementById('card-display-area').style.display = 'flex';
+            renderCardUI(currentPracticeItem);
+        }
+
+        function closeDrawMode() {
+            document.getElementById('card-display-area').style.display = 'none';
+            document.getElementById('pack-selection').style.display = 'grid';
+            document.getElementById('practice-status-text').innerText = "";
+            currentPracticeCategory = null; // 清除卡包類型
+        }
+        
+        // === 核心變動：跳過直接到下一個卡牌 ===
+        function skipToNext() {
+            document.getElementById('practice-status-text').innerText = "已跳過。";
+            
+            if (currentPracticeCategory) {
+                // 如果當前有卡包類型，則直接抽取同一卡包的下一張
+                startDraw(currentPracticeCategory);
+            } else {
+                // 如果沒有，則返回選單 (理論上不會發生，以防萬一)
+                closeDrawMode();
+            }
+        }
+
+        function renderCardUI(item) {
+            const displayContent = `<img src="${item.img}" alt="${item.name}">`;
+            document.getElementById('card-img').innerHTML = displayContent;
+            
+            document.getElementById('card-name').innerText = item.name;
+            document.getElementById('card-tag').innerText = formatItemType(item.type);
+            
+            const currentProgress = petProgress[item.id] || 0;
+            const requiredCount = item.unlockCount;
+            if (userInventory[item.id] > 0) {
+                document.getElementById('practice-status-text').innerText = `已解鎖。請念：「${item.text}」 (唸對可再獲得)`;
+            } else {
+                document.getElementById('practice-status-text').innerText = `進度: ${currentProgress}/${requiredCount}。請念：「${item.text}」`;
+            }
+            
+            document.getElementById('btn-answer').disabled = false;
+            // 確保按鈕回到「下一個」
+            document.getElementById('btn-skip').innerText = "下一個 ➡";
+            document.getElementById('btn-skip').onclick = function() { skipToNext(); }; 
+        }
+
+        function readText() {
+            if (!currentPracticeItem) return;
+            const u = new SpeechSynthesisUtterance(currentPracticeItem.text);
+            u.lang = 'zh-TW'; u.rate = 0.8;
+            window.speechSynthesis.speak(u);
+        }
+
+        function startListening() {
+            if (!window.SpeechRecognition && !window.webkitSpeechRecognition) {
+                alert("⚠️ 無法使用麥克風。\n\n請確認：\n1. 您使用的是 Safari (iOS) 或 Chrome。\n2. 不是在 App 預覽模式中。\n3. 已允許麥克風權限。");
+                return;
+            }
+            
+            const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+            recognition.lang = 'zh-TW';
+            
+            document.getElementById('recording-indicator').style.display = 'flex';
+            document.getElementById('practice-status-text').innerText = "聆聽中...";
+            
+            recognition.onerror = (event) => {
+                document.getElementById('recording-indicator').style.display = 'none';
+                if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+                    document.getElementById('practice-status-text').innerText = "麥克風權限被拒絕，請檢查設定。";
+                    // 為了不阻擋流程，可以考慮自動跳到下一個
+                    setTimeout(skipToNext, 1500); 
+                } else {
+                    document.getElementById('practice-status-text').innerText = "沒聽清楚，再試一次！";
+                }
+            };
+
+            recognition.onresult = (e) => {
+                document.getElementById('recording-indicator').style.display = 'none';
+                checkAnswer(e.results[0][0].transcript);
+            };
+
+            recognition.onend = () => {
+                 document.getElementById('recording-indicator').style.display = 'none';
+            };
+
+            recognition.start();
+        }
+
+        function checkAnswer(text) {
+            if (!currentPracticeItem) return;
+            
+            if (text.includes(currentPracticeItem.text)) {
+                
+                const item = currentPracticeItem;
+                let msg = "";
+
+                if (userInventory[item.id] > 0) {
+                    // 已解鎖，直接獲得物品
+                    userInventory[item.id]++;
+                    msg = `答對了！獲得 ${item.name} x1`;
+                } else {
+                    // 未解鎖，增加進度
+                    if (!petProgress[item.id]) petProgress[item.id] = 0;
+                    petProgress[item.id]++;
+
+                    if (petProgress[item.id] >= item.unlockCount) {
+                        userInventory[item.id] = 1;
+                        msg = `🎉 恭喜！成功解鎖並獲得 ${item.name}！`;
+                        if (item.type === 'pet') petProgress[item.id] = item.unlockCount; 
+                    } else {
+                        msg = `正確！還差 ${item.unlockCount - petProgress[item.id]} 次解鎖 ${item.name}`;
+                    }
+                }
+
+                localStorage.setItem('my_pet_progress', JSON.stringify(petProgress));
+                localStorage.setItem('my_pet_inventory', JSON.stringify(userInventory));
+                
+                document.getElementById('practice-status-text').innerText = msg;
+                document.getElementById('btn-answer').disabled = true;
+                
+                // 答對後按鈕改為「繼續抽卡」，點擊後返回選單
+                document.getElementById('btn-skip').innerText = "繼續抽卡 ➡";
+                document.getElementById('btn-skip').onclick = function() { closeDrawMode(); };
+
+            } else {
+                document.getElementById('practice-status-text').innerText = `聽到「${text}」，再試一次！`;
+            }
+        }
+
+        // === 養成頁面 ===
+        function renderHomePage() {
+            renderPet();
+            switchInventoryTab(currentInventoryTab, true);
+        }
+
+        function renderPet() {
+            const zone = document.getElementById('pet-zone');
+            zone.innerHTML = "";
+            
+            activePetId = null;
+            for(let id in petState) { if(petState[id] && petState[id].placed) { activePetId = id; break; } }
+
+            if(activePetId) {
+                const pet = petState[activePetId];
+                const data = itemMap[activePetId];
+                
+                const content = `<img src="${data.img}" class="pet-img" alt="${data.name}">`;
+
+                const div = document.createElement('div');
+                div.className = 'placed-pet';
+                div.id = `placed-pet-${activePetId}`;
+                
+                let moodColor = pet.mood > 60 ? '#4CAF50' : (pet.mood > 30 ? '#FF9800' : '#F44336');
+                
+                div.innerHTML = `
+                    ${content}
+                    <div class="pet-mood-bar"><div class="mood-fill" style="width:${pet.mood}%; background:${moodColor};"></div></div>
+                `;
+                
+                // 衣服
+                if (pet.clothes && pet.clothes.current) {
+                    const cData = itemMap[pet.clothes.current];
+                    const acc = document.createElement('div');
+                    acc.className = 'pet-accessory';
+                    acc.innerHTML = `<img src="${cData.img}" alt="${cData.name}">`;
+                    div.appendChild(acc);
+                }
+                
+                // 裝飾品
+                for(let decorId in pet.furniture) {
+                    const dData = itemMap[decorId];
+                    const dec = document.createElement('div');
+                    dec.className = 'room-decor';
+                    dec.innerHTML = `<img src="${dData.img}" alt="${dData.name}">`;
+                    
+                    dec.style.left = (Math.random()*200 - 100) + 'px';
+                    dec.style.top = (Math.random()*80 - 40) + 'px';
+                    zone.appendChild(dec);
+                }
+                zone.appendChild(div);
+            } else {
+                zone.innerHTML = "<div style='background:rgba(255,255,255,0.8); padding:10px; border-radius:10px;'>還沒有寵物喔！<br>去抽「動物卡包」吧！</div>";
+            }
+        }
+
+        window.switchInventoryTab = function(type, isInitialRender) {
+            currentInventoryTab = type;
+            document.querySelectorAll('.inventory-tab').forEach(t => t.classList.remove('active'));
+            
+            const tabs = document.querySelectorAll('.inventory-tab');
+            if (tabs.length) {
+                const targetIndex = type === 'pet' ? 0 : (type === 'food' ? 1 : (type === 'toy' ? 2 : 3));
+                if (tabs[targetIndex]) tabs[targetIndex].classList.add('active');
+            }
+
+            if (!isInitialRender && event && event.target) {
+                event.target.classList.add('active');
+            }
+            
+            const list = document.getElementById('inventory-items');
+            list.innerHTML = "";
+
+            for(let id in userInventory) {
+                const item = itemMap[id];
+                if (!item) continue;
+                
+                let match = false;
+                if (type === 'pet' && item.type === 'pet' && (!petState[id] || !petState[id].placed)) match = true;
+                else if (type !== 'pet' && item.type === type) match = true;
+
+                if (match && userInventory[id] > 0) {
+                    createItemEl(id, (item.type === 'pet' ? 1 : userInventory[id]));
+                }
+            }
+        }
+
+        function createItemEl(id, count) {
+            const data = itemMap[id];
+            const div = document.createElement('div');
+            div.className = 'inventory-item';
+            const content = `<img src="${data.img}" alt="${data.name}">`;
+            div.innerHTML = `${content} <div class="item-count-badge">${count}</div>`;
+            
+            div.addEventListener('touchstart', (e) => startDrag(e, id));
+            div.addEventListener('mousedown', (e) => startDrag(e, id));
+            document.getElementById('inventory-items').appendChild(div);
+        }
+
+        // === 圖鑑功能 ===
+        window.switchGalleryTab = function(type, isInitialRender) {
+            currentGalleryTab = type;
+            document.querySelectorAll('.gallery-tab').forEach(t => t.classList.remove('active'));
+            
+            const tabs = document.querySelectorAll('.gallery-tab');
+            if (tabs.length && !isInitialRender) {
+                const targetIndex = type === 'pet' ? 0 : (type === 'food' ? 1 : (type === 'toy' ? 2 : 3));
+                if (tabs[targetIndex]) tabs[targetIndex].classList.add('active');
+            } else if (tabs.length) { 
+                 tabs[0].classList.add('active');
+            }
+
+            if (!isInitialRender && event && event.target) {
+                 event.target.classList.add('active');
+            }
+
+            const container = document.getElementById('gallery-content');
+            container.innerHTML = "";
+
+            database.forEach(item => {
+                if (item.type === type) {
+                    const div = document.createElement('div');
+                    
+                    let isUnlocked = userInventory[item.id] > 0;
+                    let statusText = "";
+                    const curProgress = petProgress[item.id] || 0;
+
+                    if (isUnlocked) {
+                        statusText = `x ${userInventory[item.id]}`;
+                    } else {
+                        statusText = `${curProgress}/${item.unlockCount}`;
+                    }
+                    
+                    div.className = `gallery-item ${isUnlocked ? '' : 'locked'}`;
+                    const content = `<img src="${item.img}" alt="${item.name}">`;
+                    
+                    div.innerHTML = `
+                        <div class="gallery-img-box">${content}</div>
+                        <div class="gallery-name">${item.name}</div>
+                        <div class="gallery-progress">${statusText}</div>
+                    `;
+                    container.appendChild(div);
+                }
+            });
+        }
+
+        // === 拖曳功能 ===
+        let dragEl = null, dragId = null;
+        function startDrag(e, id) {
+            e.preventDefault(); dragId = id;
+            const data = itemMap[id];
+            dragEl = document.createElement('div'); dragEl.className = 'drag-proxy';
+            dragEl.innerHTML = `<img src="${data.img}" alt="${data.name}">`;
+            document.body.appendChild(dragEl);
+            const move = (ev) => {
+                let cx = ev.touches ? ev.touches[0].clientX : ev.clientX;
+                let cy = ev.touches ? ev.touches[0].clientY : ev.clientY;
+                dragEl.style.left = (cx-35)+'px'; 
+                dragEl.style.top = (cy-35)+'px'; 
+            };
+            const end = (ev) => {
+                window.removeEventListener('touchmove', move); window.removeEventListener('touchend', end);
+                window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', end);
+                let cx = ev.changedTouches ? ev.changedTouches[0].clientX : ev.clientX;
+                let cy = ev.changedTouches ? ev.changedTouches[0].clientY : ev.clientY;
+                checkDrop(cx, cy);
+                if(dragEl) dragEl.remove(); dragEl = null;
+            };
+            window.addEventListener('touchmove', move, {passive:false}); window.addEventListener('touchend', end);
+            window.addEventListener('mousemove', move); window.addEventListener('mouseup', end);
+        }
+
+        function checkDrop(x, y) {
+            if(dragEl) dragEl.style.display = 'none';
+            const elem = document.elementFromPoint(x, y);
+            const zone = document.getElementById('pet-zone');
+            const petEl = document.getElementById(`placed-pet-${activePetId}`);
+            const item = itemMap[dragId];
+
+            if (item.type === 'pet') {
+                if (elem && (elem === zone || zone.contains(elem)) && !activePetId) {
+                    if(!petState[dragId]) petState[dragId] = { mood: 100, placed: true, clothes: {}, furniture: {} };
+                    else petState[dragId].placed = true;
+                    saveData(); renderHomePage();
+                }
+            } else {
+                if (activePetId && petEl && (elem === petEl || petEl.contains(elem))) {
+                    useItem(dragId, true); 
+                } else if (item.subType === 'furniture' && elem && (elem === zone || zone.contains(elem))) {
+                    useItem(dragId, false); 
+                }
+            }
+        }
+
+        function useItem(itemId, targetIsPet) {
+            const item = itemMap[itemId];
+            const pet = petState[activePetId];
+            
+            if(userInventory[itemId] <= 0) return;
+
+            let msg = "";
+            let itemConsumed = false;
+
+            if (item.type === 'food' || item.type === 'toy') {
+                if (pet && targetIsPet) {
+                    pet.mood = Math.min(100, pet.mood + (item.moodValue || 10)); 
+                    msg = `${item.name}！好開心! ❤️`;
+                    itemConsumed = true;
+                } else if (!pet) {
+                    msg = "寵物不在家，不能用喔！";
+                }
+            } else if (item.subType === 'clothes') {
+                if (pet && targetIsPet) {
+                    pet.clothes.current = itemId; 
+                    pet.mood = Math.min(100, pet.mood + 5); 
+                    msg = `穿上 ${item.name}！ ✨`;
+                    itemConsumed = true;
+                } else if (!pet) {
+                    msg = "寵物不在家，不能穿喔！";
+                }
+            } else if (item.subType === 'furniture') {
+                if (!petState[activePetId]) { 
+                    msg = "請先放置寵物才能佈置房間喔！";
+                } else if (!pet.furniture[itemId]) {
+                    pet.furniture[itemId] = true; 
+                    msg = `放置 ${item.name}！ 🏠`;
+                    itemConsumed = true;
+                } else {
+                    msg = `已經有 ${item.name} 囉！`;
+                }
+            }
+
+            if (itemConsumed) {
+                 userInventory[itemId]--; 
+                 if(userInventory[itemId] <= 0) delete userInventory[itemId];
+            }
+            
+            showFloatText(msg); saveData(); renderHomePage();
+        }
+
+        function showFloatText(text) {
+            const zone = document.getElementById('pet-zone');
+            if (!zone) return; 
+            const el = document.createElement('div'); el.innerText = text;
+            el.style.position = 'absolute'; 
+            el.style.top = '0'; 
+            el.style.left = '50%';
+            el.style.transform = 'translateX(-50%)'; 
+            el.style.background = 'white';
+            el.style.padding = '5px 10px'; el.style.borderRadius = '10px'; el.style.fontWeight = 'bold'; el.style.color = '#E91E63';
+            el.style.animation = 'floatUp 1s ease-out forwards';
+            zone.appendChild(el); setTimeout(()=>el.remove(), 1000);
+        }
+
+        function decayPetMood() {
+            if(!activePetId || !petState[activePetId]) return;
+            let pet = petState[activePetId];
+            pet.mood = Math.max(0, pet.mood - 2);
+            saveData();
+            const bar = document.querySelector('.mood-fill');
+            if(bar) {
+                bar.style.width = pet.mood + '%';
+                bar.style.background = pet.mood > 60 ? '#4CAF50' : (pet.mood > 30 ? '#FF9800' : '#F44336');
+            }
+        }
+
+        function formatItemType(t) {
+            const types = { pet:'動物', food:'食物', toy:'玩具', decor:'裝飾' };
+            return types[t] || '物品';
+        }
+
+        function saveData() {
+            localStorage.setItem('my_pet_inventory', JSON.stringify(userInventory));
+            localStorage.setItem('my_pet_progress', JSON.stringify(petProgress));
+            localStorage.setItem('my_pet_state', JSON.stringify(petState));
+        }
+        function clearAllData() { if(confirm("重置所有進度？")) { localStorage.clear(); location.reload(); } }
+
+        // 頁面啟動時顯示首頁
+        showPage('start-page'); 
+    </script>
+</body>
+</html>
